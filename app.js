@@ -123,7 +123,7 @@ const RECENT_REVIEWS_KEY = "epitome_kia_recent_reviews_v1";
 const GSHEETS_WEBHOOK_KEY = "epitome_kia_gsheets_webhook_v1";
 // Paste your deployed Google Apps Script Web App (/exec) URL below and redeploy
 // so all customer mobile scans sync automatically across devices to Google Sheets & Dashboard.
-const DEFAULT_GSHEETS_WEBHOOK_URL = "";
+const DEFAULT_GSHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxaqxEuudeql3VaUY2VgZEhK7sw4lHWbUaS__qYUu6noBt9ylbo6j33KJ9dmyKqYaag/exec";
 const REPEAT_MENTION_THRESHOLD = 2;
 const RECENT_REVIEW_LIMIT = 50;
 let volatileConsultantMemory = {};
@@ -180,17 +180,12 @@ function pushRecordToGoogleSheet(record) {
   try {
     const webhookUrl = getActiveWebhookUrl();
     if (!webhookUrl) return false;
-    const payload = JSON.stringify(record);
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-      const sent = navigator.sendBeacon(webhookUrl, new Blob([payload], { type: "text/plain" }));
-      if (sent) return true;
-    }
     fetch(webhookUrl, {
       method: "POST",
       mode: "no-cors",
       keepalive: true,
       headers: { "Content-Type": "text/plain" },
-      body: payload
+      body: JSON.stringify(record)
     }).catch(() => {});
     return true;
   } catch {
@@ -1793,7 +1788,7 @@ function triggerReviewGeneration() {
   setTimeout(() => {
     state.draftText = generateReviewDraft();
     state.isGenerating = false;
-    upsertAnalyticsRecord("drafted", false);
+    upsertAnalyticsRecord("drafted", true);
     syncChrome(false);
     renderStep4();
   }, 380);
