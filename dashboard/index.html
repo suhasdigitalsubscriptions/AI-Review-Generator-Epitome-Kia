@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Epitome Kia — Google Review Analytics Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="topbar__brand">
+        <a href="../" class="back-hub-btn" title="Back to Outlet QR Hub">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>QR Hub</span>
+        </a>
+        <div class="brand-lockup">
+          <img src="../assets/epitome-logo.png" alt="Epitome" class="brand-logo" />
+          <span class="brand-divider"></span>
+          <img src="../assets/kia-logo.png" alt="Kia" class="brand-logo brand-logo--kia" />
+        </div>
+        <div class="topbar__title-wrap">
+          <h1 class="topbar__title">Review Analytics</h1>
+          <span class="topbar__sub" id="sync-status-pill">Temp Memory Active</span>
+        </div>
+      </div>
+
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--outline" id="open-sheets-modal-btn">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="3.5" y="2.5" width="13" height="15" rx="2" stroke="#16A34A" stroke-width="1.7"/>
+            <path d="M6.5 8H13.5M6.5 11.5H13.5M10 8V14.5" stroke="#16A34A" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span>Google Sheets</span>
+        </button>
+        <button type="button" class="btn btn--outline" id="export-csv-btn">
+          <span>CSV</span>
+        </button>
+        <button type="button" class="btn btn--primary" id="export-xlsx-btn">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 3.5V12.5M10 12.5L6.5 9M10 12.5L13.5 9M4 15.5H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Export Excel (.xlsx)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Filter Panel -->
+    <section class="panel filter-panel" aria-label="Analytics Filters">
+      <div class="filter-presets" role="group" aria-label="Date range presets">
+        <button type="button" class="preset-btn is-active" data-preset="today">Today</button>
+        <button type="button" class="preset-btn" data-preset="yesterday">Yesterday</button>
+        <button type="button" class="preset-btn" data-preset="week">This Week</button>
+        <button type="button" class="preset-btn" data-preset="month">This Month</button>
+        <button type="button" class="preset-btn" data-preset="year">This Year</button>
+        <button type="button" class="preset-btn" data-preset="all">All Time</button>
+      </div>
+
+      <div class="filter-inputs-row">
+        <div class="field-group">
+          <label for="filter-from">From</label>
+          <input type="date" id="filter-from" class="input-ctrl" />
+        </div>
+        <div class="field-group">
+          <label for="filter-to">To</label>
+          <input type="date" id="filter-to" class="input-ctrl" />
+        </div>
+        <div class="field-group">
+          <label for="filter-outlet">Outlet</label>
+          <select id="filter-outlet" class="input-ctrl">
+            <option value="all">All 11 Outlets (5 Sales + 6 Service)</option>
+            <optgroup label="Sales Showrooms (5)">
+              <option value="whitefield">Epitome Kia - Whitefield Sales Showroom</option>
+              <option value="yelahanka">Epitome Kia - Yelahanka Sales Showroom</option>
+              <option value="kolar">Epitome Kia - Kolar Sales Showroom</option>
+              <option value="avalahalli">Epitome Kia - Avalahalli Sales Showroom</option>
+              <option value="varthur">Epitome Kia - Varthur Sales Showroom</option>
+            </optgroup>
+            <optgroup label="Service Centres (6)">
+              <option value="whitefield-service">Epitome Kia - Whitefield Service Centre</option>
+              <option value="yelahanka-service">Epitome Kia - Yelahanka Service Centre</option>
+              <option value="kolar-service">Epitome Kia - Kolar Service Centre</option>
+              <option value="avalahalli-service">Epitome Kia - Avalahalli Service Centre</option>
+              <option value="varthur-service">Epitome Kia - Varthur Service Centre</option>
+              <option value="yelahanka-new-town-service">Epitome Kia - Yelahanka New Town Service Centre</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="filter-journey">Customer Type</label>
+          <select id="filter-journey" class="input-ctrl">
+            <option value="all">All Visit Types (Sales &amp; Service)</option>
+            <optgroup label="Sales Customer Types">
+              <option value="wt">Walk-Through</option>
+              <option value="td">Test Drive</option>
+              <option value="dc">Car Delivery</option>
+            </optgroup>
+            <optgroup label="Service Customer Types">
+              <option value="ps">Periodic Service</option>
+              <option value="gr">General Repair</option>
+              <option value="bs">Bodyshop</option>
+              <option value="wr">Warranty</option>
+              <option value="vhc">Vehicle Health Check</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field-group field-group--search">
+          <label for="filter-search">Search</label>
+          <input type="search" id="filter-search" class="input-ctrl" placeholder="Car, consultant, review..." />
+        </div>
+      </div>
+    </section>
+
+    <!-- Empty State Banner (shown when 0 records exist) -->
+    <section class="panel empty-banner" id="empty-banner" hidden>
+      <div class="empty-banner__text">
+        <h2>No review records captured yet</h2>
+        <p>Submit a customer flow on any outlet page, pull rows from your connected Google Sheet, or load sample showroom data to preview all Daily / Weekly / Monthly / Yearly charts and Excel exports.</p>
+      </div>
+      <div class="empty-banner__actions">
+        <button type="button" class="btn btn--primary" id="load-demo-btn">Load Sample Data (Demo)</button>
+        <a href="../whitefield/" class="btn btn--outline">Open Whitefield Flow</a>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid" aria-label="Key Performance Indicators">
+      <article class="kpi-card">
+        <span class="kpi-card__label">Generated Reviews</span>
+        <strong class="kpi-card__value" id="kpi-total">0</strong>
+        <span class="kpi-card__sub" id="kpi-posted">0 posted to Google</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-card__label">Average Rating</span>
+        <strong class="kpi-card__value" id="kpi-stars">0.0 ★</strong>
+        <span class="kpi-card__sub" id="kpi-five-pct">0% are 5-star reviews</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-card__label">Top Mentioned Car</span>
+        <strong class="kpi-card__value kpi-card__value--sm" id="kpi-top-car">—</strong>
+        <span class="kpi-card__sub" id="kpi-top-car-sub">No mentions in range</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-card__label">Top Consultant / Advisor</span>
+        <strong class="kpi-card__value kpi-card__value--sm" id="kpi-top-consultant">—</strong>
+        <span class="kpi-card__sub" id="kpi-top-consultant-sub">No mentions in range</span>
+      </article>
+    </section>
+
+    <!-- Trend Chart + Star & Type Breakdown -->
+    <section class="grid-two-wide">
+      <article class="panel">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title">Review Volume Trend</h2>
+            <p class="panel__sub" id="trend-range-label">Grouped breakdown</p>
+          </div>
+          <div class="granularity-pills" role="group" aria-label="Trend granularity">
+            <button type="button" class="gran-btn is-active" data-gran="daily">Daily</button>
+            <button type="button" class="gran-btn" data-gran="weekly">Weekly</button>
+            <button type="button" class="gran-btn" data-gran="monthly">Monthly</button>
+            <button type="button" class="gran-btn" data-gran="yearly">Yearly</button>
+          </div>
+        </div>
+        <div class="trend-chart" id="trend-chart"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title">Stars &amp; Customer Split</h2>
+            <p class="panel__sub">Rating distribution &amp; journey share</p>
+          </div>
+        </div>
+        <div class="star-bars" id="star-bars"></div>
+        <div class="divider"></div>
+        <div class="journey-split" id="journey-split"></div>
+      </article>
+    </section>
+
+    <!-- Outlets + Cars + Consultants -->
+    <section class="grid-three">
+      <article class="panel">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title">Outlet Performance</h2>
+            <p class="panel__sub">All 11 outlets (5 Sales &amp; 6 Service)</p>
+          </div>
+        </div>
+        <div class="rank-list" id="outlet-breakdown"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title">Mentioned Cars</h2>
+            <p class="panel__sub">Selected models &amp; ratings</p>
+          </div>
+        </div>
+        <div class="rank-list" id="car-breakdown"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel__head">
+          <div>
+            <h2 class="panel__title">Consultants &amp; Advisors</h2>
+            <p class="panel__sub">Synced with temp memory</p>
+          </div>
+        </div>
+        <div class="rank-list" id="consultant-breakdown"></div>
+      </article>
+    </section>
+
+    <!-- Full Review Records Table -->
+    <section class="panel">
+      <div class="panel__head panel__head--wrap">
+        <div>
+          <h2 class="panel__title">All Review Records (<span id="table-count">0</span>)</h2>
+          <p class="panel__sub">Every star rating, generated review, car model, and advisor mention</p>
+        </div>
+        <div class="table-tools">
+          <button type="button" class="btn btn--ghost-sm" id="load-demo-secondary-btn">Add Sample Data</button>
+          <button type="button" class="btn btn--danger-sm" id="clear-data-btn">Clear Local Data</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date &amp; Time</th>
+              <th>Outlet</th>
+              <th>Type</th>
+              <th>Car Model</th>
+              <th>Consultant / Advisor</th>
+              <th>Stars</th>
+              <th>Generated Review &amp; Highlights</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="reviews-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Google Sheets Setup & Sync Modal -->
+  <div class="modal-backdrop" id="sheets-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sheets-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="sheets-modal-title">Google Sheets Live Storage &amp; Sync</h2>
+        <button type="button" class="modal-close-x" id="close-sheets-modal" aria-label="Close">×</button>
+      </div>
+      <p class="modal-lead">
+        Connect your own Google Sheet using Google Apps Script so every review (Stars, Review Text, Car, Consultant, Outlet) saves directly to your spreadsheet in real time.
+      </p>
+
+      <div class="field-group" style="margin-bottom: 12px;">
+        <label for="webhook-url-input">Google Apps Script Web App URL</label>
+        <input
+          type="url"
+          id="webhook-url-input"
+          class="input-ctrl"
+          placeholder="https://script.google.com/macros/s/.../exec"
+        />
+      </div>
+
+      <div class="modal-btn-row">
+        <button type="button" class="btn btn--primary" id="save-webhook-btn">Save Webhook URL</button>
+        <button type="button" class="btn btn--outline" id="sync-now-btn">Push Unsynced Rows</button>
+        <button type="button" class="btn btn--outline" id="pull-sheets-btn">Pull from Sheet</button>
+      </div>
+
+      <div class="script-box">
+        <div class="script-box__head">
+          <span>Apps Script Code (<code>dashboard/google-apps-script.gs</code>)</span>
+          <button type="button" class="btn btn--ghost-sm" id="copy-gs-btn">Copy Script</button>
+        </div>
+        <ol class="setup-steps">
+          <li>Open your Google Sheet → <strong>Extensions → Apps Script</strong>.</li>
+          <li>Paste the copied code from <code>google-apps-script.gs</code> and click <strong>Save</strong>.</li>
+          <li>Click <strong>Deploy → New deployment → Web app</strong> (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>).</li>
+          <li>Paste the generated <code>/exec</code> URL above and click <strong>Save Webhook URL</strong>.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="assertive" hidden></div>
+
+  <script src="xlsx-export.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>
