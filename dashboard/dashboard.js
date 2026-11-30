@@ -860,15 +860,25 @@ async function pullFromSheets(opts = {}) {
     const data = await res.json();
     if (!data.ok || !Array.isArray(data.records)) throw new Error("Invalid response");
 
+    const actionPriority = { drafted: 1, copy_only: 2, callback_requested: 2, copy_and_post: 3 };
     const map = new Map();
     data.records.forEach((r) => {
-      if (r.id) {
-        const normalizedDateKey = getRecordDateKey(r) || r.dateKey || "";
-        map.set(r.id, { ...r, dateKey: normalizedDateKey, syncedToSheets: true });
-      }
+      if (!r.id) return;
+      const normalizedDateKey = getRecordDateKey(r) || r.dateKey || "";
+      const prev = map.get(r.id);
+      const nextScore = actionPriority[r.action] || 1;
+      const prevScore = prev ? (actionPriority[prev.action] || 1) : 0;
+      const mergedAction = nextScore >= prevScore ? r.action : prev.action;
+      map.set(r.id, {
+        ...(prev || {}),
+        ...r,
+        action: mergedAction,
+        dateKey: normalizedDateKey,
+        syncedToSheets: true
+      });
     });
     state.records.forEach((r) => {
-      if (r.id && !map.has(r.id)) map.set(r.id, r);
+      if (r.id && !r.syncedToSheets && !map.has(r.id)) map.set(r.id, r);
     });
     const merged = Array.from(map.values());
     state.lastPullStatus = "ok";
