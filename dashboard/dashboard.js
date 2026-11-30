@@ -104,7 +104,7 @@ function doPost(e) {
     }
     items.forEach((r) => {
       const rowValues = [
-        r.id || "", r.timestampISO || new Date().toISOString(), r.dateKey || "",
+        r.id || "", r.timestampISO || new Date().toISOString(), r.dateKey ? "'" + String(r.dateKey).slice(0, 10) : "",
         r.outletName || r.outletId || "", r.customerType || "", r.carName || "",
         r.consultantName || "", Number(r.stars || 5),
         Array.isArray(r.highlights) ? r.highlights.join(", ") : (r.highlights || ""),
@@ -130,11 +130,12 @@ function doGet() {
     const lastRow = sheet.getLastRow();
     const records = [];
     if (lastRow > 1) {
+      const sheetTz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || Session.getScriptTimeZone();
       sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues().forEach((row) => {
         if (!row[0] && !row[9]) return;
         const rawDate = row[2];
         const dateKey = rawDate instanceof Date
-          ? Utilities.formatDate(rawDate, Session.getScriptTimeZone(), "yyyy-MM-dd")
+          ? Utilities.formatDate(rawDate, sheetTz, "yyyy-MM-dd")
           : String(rawDate || "").slice(0, 10);
         records.push({
           id: String(row[0] || ""),
@@ -340,11 +341,27 @@ function getWebhookUrl() {
   return DEFAULT_GSHEETS_WEBHOOK_URL.trim();
 }
 
+function getRecordDateKey(r) {
+  if (r && r.timestampISO) {
+    const dt = new Date(r.timestampISO);
+    if (!Number.isNaN(dt.getTime())) {
+      return formatDateKey(dt);
+    }
+  }
+  const raw = String(r?.dateKey || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+  if (raw) {
+    const dt = new Date(raw);
+    if (!Number.isNaN(dt.getTime())) return formatDateKey(dt);
+  }
+  return "";
+}
+
 function getFilteredRecords() {
   const q = state.search.trim().toLowerCase();
   return state.records
     .filter((r) => {
-      const dateKey = r.dateKey || (r.timestampISO || "").slice(0, 10);
+      const dateKey = getRecordDateKey(r);
       if (state.from && dateKey < state.from) return false;
       if (state.to && dateKey > state.to) return false;
       if (state.outlet !== "all" && mapOutletId(r) !== state.outlet) return false;
@@ -464,7 +481,7 @@ function renderTrendChart(rows) {
 
   const buckets = new Map();
   rows.forEach((r) => {
-    const dk = r.dateKey || (r.timestampISO || "").slice(0, 10);
+    const dk = getRecordDateKey(r);
     const b = getBucketForDate(dk, state.granularity);
     if (!buckets.has(b.key)) {
       buckets.set(b.key, { key: b.key, label: b.label, count: 0, starsSum: 0 });
@@ -476,7 +493,15 @@ function renderTrendChart(rows) {
 
   const ordered = Array.from(buckets.values()).sort((a, b) => a.key.localeCompare(b.key)).slice(-14);
   if (ordered.length === 0) {
-    el.trendChart.innerHTML = `<div style="width:100%;text-align:center;color:#64748b;font-size:13px;font-weight:600;padding:48px 0;">No reviews in the selected date range</div>`;
+    const totalSaved = state.records.length;
+    el.trendChart.innerHTML = totalSaved > 0 && state.preset !== "all"
+      ? `<div style="width:100%;text-align:center;color:#64748b;font-size:13px;font-weight:600;padding:42px 12px;">
+           <div>No reviews in the selected date range (${totalSaved} record${totalSaved === 1 ? "" : "s"} found in other dates).</div>
+           <button type="button" class="btn btn--outline" id="show-all-dates-btn" style="margin-top:12px;">Show All Time (${totalSaved})</button>
+         </div>`
+      : `<div style="width:100%;text-align:center;color:#64748b;font-size:13px;font-weight:600;padding:48px 0;">No reviews in the selected date range</div>`;
+    const showAllBtn = document.getElementById("show-all-dates-btn");
+    if (showAllBtn) showAllBtn.addEventListener("click", () => applyPreset("all"));
     return;
   }
 
@@ -618,7 +643,7 @@ function renderTable(rows) {
   el.reviewsTbody.innerHTML = rows
     .map((r) => {
       const dt = r.timestampISO ? new Date(r.timestampISO) : null;
-      const dateLabel = r.dateKey || (dt ? formatDateKey(dt) : "—");
+      const dateLabel = getRecordDateKey(r) || "—";
       const timeLabel = dt && !isNaN(dt) ? dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
       const actionLabel =
         r.action === "copy_and_post"
@@ -669,7 +694,7 @@ function buildExportSheets(rows) {
     ...rows.map((r) => [
       r.id || "",
       r.timestampISO || "",
-      r.dateKey || "",
+      getRecordDateKey(r) || "",
       OUTLET_NAMES[mapOutletId(r)] || r.outletName || r.outletId || "",
       r.customerType || "",
       r.carName || "",
@@ -837,7 +862,10 @@ async function pullFromSheets(opts = {}) {
 
     const map = new Map();
     data.records.forEach((r) => {
-      if (r.id) map.set(r.id, { ...r, syncedToSheets: true });
+      if (r.id) {
+        const normalizedDateKey = getRecordDateKey(r) || r.dateKey || "";
+        map.set(r.id, { ...r, dateKey: normalizedDateKey, syncedToSheets: true });
+      }
     });
     state.records.forEach((r) => {
       if (r.id && !map.has(r.id)) map.set(r.id, r);
