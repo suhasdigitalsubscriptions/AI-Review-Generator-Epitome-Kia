@@ -2,7 +2,7 @@ const ANALYTICS_RECORDS_KEY = "epitome_kia_analytics_records_v1";
 const CONSULTANT_MEMORY_KEY = "epitome_kia_consultant_memory_v1";
 const GSHEETS_WEBHOOK_KEY = "epitome_kia_gsheets_webhook_v1";
 // Keep in sync with DEFAULT_GSHEETS_WEBHOOK_URL in app.js for automatic cross-device sync.
-const DEFAULT_GSHEETS_WEBHOOK_URL = "";
+const DEFAULT_GSHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxaqxEuudeql3VaUY2VgZEhK7sw4lHWbUaS__qYUu6noBt9ylbo6j33KJ9dmyKqYaag/exec";
 
 const OUTLET_NAMES = {
   whitefield: "Epitome Kia - Whitefield Showroom",
@@ -89,6 +89,8 @@ function getOrCreateSheet() {
 }
 
 function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
   try {
     const payload = JSON.parse(e.postData.contents);
     const items = Array.isArray(payload.records) ? payload.records : [payload];
@@ -117,6 +119,8 @@ function doPost(e) {
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
       .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -160,6 +164,7 @@ const state = {
   outlet: "all",
   journey: "all",
   search: "",
+  lastPullStatus: "idle",
   records: []
 };
 
@@ -297,16 +302,32 @@ function saveRecordsToStorage(records) {
 
 function updateSyncStatusBadge() {
   const url = getWebhookUrl();
-  if (url) {
-    const unsynced = state.records.filter((r) => !r.syncedToSheets).length;
-    el.syncStatusPill.textContent = unsynced > 0
-      ? `Google Sheet Connected (${unsynced} pending)`
-      : "Google Sheet Synced";
-    el.syncStatusPill.classList.add("is-connected");
-  } else {
+  const hasSharedDefault = Boolean(DEFAULT_GSHEETS_WEBHOOK_URL.trim());
+  if (!url) {
     el.syncStatusPill.textContent = "Temp Memory Active (Local)";
     el.syncStatusPill.classList.remove("is-connected");
+    return;
   }
+  if (state.lastPullStatus === "syncing") {
+    el.syncStatusPill.textContent = "Syncing Google Sheet...";
+    el.syncStatusPill.classList.add("is-connected");
+    return;
+  }
+  if (state.lastPullStatus === "error") {
+    el.syncStatusPill.textContent = "Sheet Sync Failed (Check Web App URL / Access)";
+    el.syncStatusPill.classList.remove("is-connected");
+    return;
+  }
+  if (!hasSharedDefault) {
+    el.syncStatusPill.textContent = "This Browser Only (Add URL in app.js for Mobiles)";
+    el.syncStatusPill.classList.remove("is-connected");
+    return;
+  }
+  const unsynced = state.records.filter((r) => !r.syncedToSheets).length;
+  el.syncStatusPill.textContent = unsynced > 0
+    ? `Google Sheet Connected (${unsynced} pending)`
+    : "Google Sheet Synced";
+  el.syncStatusPill.classList.add("is-connected");
 }
 
 function getWebhookUrl() {
@@ -807,6 +828,8 @@ async function pullFromSheets(opts = {}) {
     if (!silent) showToast("Paste your Google Apps Script Web App URL first");
     return;
   }
+  state.lastPullStatus = "syncing";
+  updateSyncStatusBadge();
   try {
     const res = await fetch(url);
     const data = await res.json();
@@ -820,11 +843,14 @@ async function pullFromSheets(opts = {}) {
       if (r.id && !map.has(r.id)) map.set(r.id, r);
     });
     const merged = Array.from(map.values());
+    state.lastPullStatus = "ok";
     saveRecordsToStorage(merged);
     syncConsultantMemoryFromRecords(merged);
     renderAll();
     if (!silent) showToast(`Synced ${data.records.length} row(s) from Google Sheet`);
   } catch {
+    state.lastPullStatus = "error";
+    updateSyncStatusBadge();
     if (!silent) showToast("Could not pull from Google Sheet (check Web App permissions)");
   }
 }
