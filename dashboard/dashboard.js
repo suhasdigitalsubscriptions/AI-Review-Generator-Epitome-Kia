@@ -1,13 +1,15 @@
 const ANALYTICS_RECORDS_KEY = "epitome_kia_analytics_records_v1";
 const CONSULTANT_MEMORY_KEY = "epitome_kia_consultant_memory_v1";
 const GSHEETS_WEBHOOK_KEY = "epitome_kia_gsheets_webhook_v1";
+// Keep in sync with DEFAULT_GSHEETS_WEBHOOK_URL in app.js for automatic cross-device sync.
+const DEFAULT_GSHEETS_WEBHOOK_URL = "";
 
 const OUTLET_NAMES = {
-  whitefield: "Epitome Kia - Whitefield Sales Showroom",
-  yelahanka: "Epitome Kia - Yelahanka Sales Showroom",
-  kolar: "Epitome Kia - Kolar Sales Showroom",
-  avalahalli: "Epitome Kia - Avalahalli Sales Showroom",
-  varthur: "Epitome Kia - Varthur Sales Showroom",
+  whitefield: "Epitome Kia - Whitefield Showroom",
+  yelahanka: "Epitome Kia - Yelahanka Showroom",
+  kolar: "Epitome Kia - Kolar Showroom",
+  avalahalli: "Epitome Kia - Avalahalli Showroom",
+  varthur: "Epitome Kia - Varthur Showroom",
   "whitefield-service": "Epitome Kia - Whitefield Service Centre",
   "yelahanka-service": "Epitome Kia - Yelahanka Service Centre",
   "kolar-service": "Epitome Kia - Kolar Service Centre",
@@ -309,10 +311,12 @@ function updateSyncStatusBadge() {
 
 function getWebhookUrl() {
   try {
-    return (window.localStorage.getItem(GSHEETS_WEBHOOK_KEY) || "").trim();
+    const saved = (window.localStorage.getItem(GSHEETS_WEBHOOK_KEY) || "").trim();
+    if (saved) return saved;
   } catch {
-    return "";
+    // Ignore storage read errors
   }
+  return DEFAULT_GSHEETS_WEBHOOK_URL.trim();
 }
 
 function getFilteredRecords() {
@@ -699,19 +703,19 @@ function buildExportSheets(rows) {
 function loadDemoData() {
   const now = new Date();
   const demoSeed = [
-    { daysAgo: 0, outletId: "whitefield", carId: "new-seltos", carName: "Kia New Seltos", journey: "td", customerType: "Test Drive", consultant: "Akash", stars: 5, action: "copy_and_post", highlights: ["Test Drive Process & Car Performance", "Sales Consultant Expertise & Guidance"], review: "Took a test drive of the Kia New Seltos at Epitome Kia - Whitefield Sales Showroom and had a genuinely great experience. Special thanks to Akash for making every step effortless." },
+    { daysAgo: 0, outletId: "whitefield", carId: "new-seltos", carName: "Kia New Seltos", journey: "td", customerType: "Test Drive", consultant: "Akash", stars: 5, action: "copy_and_post", highlights: ["Test Drive Process & Car Performance", "Sales Consultant Expertise & Guidance"], review: "Took a test drive of the Kia New Seltos at Epitome Kia - Whitefield Showroom and had a genuinely great experience. Special thanks to Akash for making every step effortless." },
     { daysAgo: 0, outletId: "whitefield-service", carId: "new-seltos", carName: "Kia New Seltos", journey: "ps", customerType: "Periodic Service", consultant: "Ramesh", stars: 5, action: "copy_and_post", highlights: ["Service Quality & Workmanship", "Timely Service Completion", "Vehicle Washing & Cleanliness"], review: "Brought our Kia New Seltos to Epitome Kia - Whitefield Service Centre for periodic maintenance and had a smooth experience. Ramesh explained the cost estimate upfront and delivered a spotless car right on time." },
     { daysAgo: 0, outletId: "yelahanka-service", carId: "sonet", carName: "Kia Sonet", journey: "gr", customerType: "General Repair", consultant: "Praveen", stars: 5, action: "copy_and_post", highlights: ["Accurate Vehicle Diagnosis", "Repair Quality & Workmanship", "Vehicle Performance After Repair"], review: "Got our Kia Sonet repaired at Epitome Kia - Yelahanka Service Centre today. Praveen pinpointed the issue accurately on the first check and the drive feels factory-smooth again." },
-    { daysAgo: 0, outletId: "avalahalli", carId: "sonet", carName: "Kia Sonet", journey: "wt", customerType: "Walk-Through", consultant: "Karthik", stars: 5, action: "copy_and_post", highlights: ["Showroom Ambience & Comfort", "Clear Pricing & Current Offer Details"], review: "Visited Epitome Kia - Avalahalli Sales Showroom to check out the Kia Sonet in person. Really appreciated the calm showroom environment and transparent pricing explained by Karthik." },
-    { daysAgo: 0, outletId: "yelahanka", carId: "ev9", carName: "Kia EV9", journey: "dc", customerType: "Car Delivery", consultant: "Rahul", stars: 5, action: "copy_and_post", highlights: ["Vehicle Delivery & Handover Experience", "Loan Assistance & Approval Process"], review: "Celebrated taking delivery of our Kia EV9 at Epitome Kia - Yelahanka Sales Showroom! Shoutout to Rahul for a flawless family handover." },
+    { daysAgo: 0, outletId: "avalahalli", carId: "sonet", carName: "Kia Sonet", journey: "wt", customerType: "Walk-Through", consultant: "Karthik", stars: 5, action: "copy_and_post", highlights: ["Showroom Ambience & Comfort", "Clear Pricing & Current Offer Details"], review: "Visited Epitome Kia - Avalahalli Showroom to check out the Kia Sonet in person. Really appreciated the calm showroom environment and transparent pricing explained by Karthik." },
+    { daysAgo: 0, outletId: "yelahanka", carId: "ev9", carName: "Kia EV9", journey: "dc", customerType: "Car Delivery", consultant: "Rahul", stars: 5, action: "copy_and_post", highlights: ["Vehicle Delivery & Handover Experience", "Loan Assistance & Approval Process"], review: "Celebrated taking delivery of our Kia EV9 at Epitome Kia - Yelahanka Showroom! Shoutout to Rahul for a flawless family handover." },
     { daysAgo: 1, outletId: "varthur-service", carId: "carens-clavis", carName: "Kia Carens Clavis", journey: "bs", customerType: "Bodyshop", consultant: "Naveen", stars: 5, action: "copy_and_post", highlights: ["Insurance Claim Assistance", "Denting & Painting Quality", "Genuine Kia Parts Usage"], review: "Got bodyshop repairs done on our Kia Carens Clavis at Epitome Kia - Varthur Service Centre and it looks showroom-fresh. Naveen coordinated the cashless insurance claim effortlessly." },
     { daysAgo: 1, outletId: "yelahanka-new-town-service", carId: "syros", carName: "Kia Syros", journey: "vhc", customerType: "Vehicle Health Check", consultant: "Srinivas", stars: 5, action: "copy_and_post", highlights: ["Detailed Vehicle Inspection", "Advanced Diagnostic Equipment", "Vehicle Health Report Explanation"], review: "Completed a detailed Vehicle Health Check for our Kia Syros at Epitome Kia - Yelahanka New Town Service Centre. Srinivas walked us through every health report point clearly." },
     { daysAgo: 1, outletId: "kolar-service", carId: "carens", carName: "Kia Carens", journey: "wr", customerType: "Warranty", consultant: "Harish", stars: 5, action: "copy_and_post", highlights: ["Warranty Coverage Explanation", "Warranty Claim Assistance", "Quality of Warranty Repair"], review: "Visited Epitome Kia - Kolar Service Centre for warranty support on our Kia Carens. Harish explained warranty coverage clearly and closed the replacement repair promptly." },
     { daysAgo: 1, outletId: "avalahalli-service", carId: "carens-clavis-ev", carName: "Kia Clavis EV", journey: "ps", customerType: "Periodic Service", consultant: "Deepak", stars: 5, action: "copy_and_post", highlights: ["Warm Welcome & Hospitality", "Transparent Pricing & Cost Estimation"], review: "Brought our Kia Clavis EV to Epitome Kia - Avalahalli Service Centre for scheduled EV checkup. Deepak gave transparent estimates and prompt updates." },
-    { daysAgo: 2, outletId: "kolar", carId: "carens-clavis", carName: "Kia Carens Clavis", journey: "td", customerType: "Test Drive", consultant: "Manjunath", stars: 5, action: "copy_and_post", highlights: ["Test Drive Process & Car Performance", "Exterior & Interior Cleanliness"], review: "Had a wonderful Carens Clavis test drive experience at Epitome Kia - Kolar Sales Showroom with Manjunath." },
-    { daysAgo: 2, outletId: "varthur", carId: "carnival", carName: "Kia Carnival Limousine+", journey: "dc", customerType: "Car Delivery", consultant: "Suresh", stars: 4, action: "copy_and_post", highlights: ["Insurance Guidance & Documentation", "Accessories Selection & Installation"], review: "Brought home our Kia Carnival Limousine+ from Epitome Kia - Varthur Sales Showroom thanks to Suresh." },
+    { daysAgo: 2, outletId: "kolar", carId: "carens-clavis", carName: "Kia Carens Clavis", journey: "td", customerType: "Test Drive", consultant: "Manjunath", stars: 5, action: "copy_and_post", highlights: ["Test Drive Process & Car Performance", "Exterior & Interior Cleanliness"], review: "Had a wonderful Carens Clavis test drive experience at Epitome Kia - Kolar Showroom with Manjunath." },
+    { daysAgo: 2, outletId: "varthur", carId: "carnival", carName: "Kia Carnival Limousine+", journey: "dc", customerType: "Car Delivery", consultant: "Suresh", stars: 4, action: "copy_and_post", highlights: ["Insurance Guidance & Documentation", "Accessories Selection & Installation"], review: "Brought home our Kia Carnival Limousine+ from Epitome Kia - Varthur Showroom thanks to Suresh." },
     { daysAgo: 3, outletId: "whitefield-service", carId: "sonet", carName: "Kia Sonet", journey: "vhc", customerType: "Vehicle Health Check", consultant: "Ramesh", stars: 5, action: "copy_and_post", highlights: ["Preventive Maintenance Guidance", "Overall Service Experience"], review: "Completed a quick pre-highway Vehicle Health Check at Epitome Kia - Whitefield Service Centre with Ramesh." },
-    { daysAgo: 5, outletId: "kolar", carId: "carens", carName: "Kia Carens", journey: "wt", customerType: "Walk-Through", consultant: "Manjunath", stars: 3, action: "callback_requested", highlights: ["Showroom Ambience & Comfort"], review: "Visited Epitome Kia - Kolar Sales Showroom regarding the Kia Carens. Waiting time for pricing details could be faster." },
+    { daysAgo: 5, outletId: "kolar", carId: "carens", carName: "Kia Carens", journey: "wt", customerType: "Walk-Through", consultant: "Manjunath", stars: 3, action: "callback_requested", highlights: ["Showroom Ambience & Comfort"], review: "Visited Epitome Kia - Kolar Showroom regarding the Kia Carens. Waiting time for pricing details could be faster." },
     { daysAgo: 10, outletId: "yelahanka-service", carId: "new-seltos", carName: "Kia New Seltos", journey: "ps", customerType: "Periodic Service", consultant: "Praveen", stars: 5, action: "copy_and_post", highlights: ["Service Centre Ambience & Comfort", "Vehicle Handover & Service Explanation"], review: "Smooth scheduled maintenance for our New Seltos at Epitome Kia - Yelahanka Service Centre." }
   ];
 
@@ -796,10 +800,11 @@ async function syncPendingToSheets() {
   }
 }
 
-async function pullFromSheets() {
+async function pullFromSheets(opts = {}) {
+  const silent = Boolean(opts.silent);
   const url = getWebhookUrl();
   if (!url) {
-    showToast("Paste your Google Apps Script Web App URL first");
+    if (!silent) showToast("Paste your Google Apps Script Web App URL first");
     return;
   }
   try {
@@ -818,9 +823,9 @@ async function pullFromSheets() {
     saveRecordsToStorage(merged);
     syncConsultantMemoryFromRecords(merged);
     renderAll();
-    showToast(`Synced ${data.records.length} row(s) from Google Sheet`);
+    if (!silent) showToast(`Synced ${data.records.length} row(s) from Google Sheet`);
   } catch {
-    showToast("Could not pull from Google Sheet (check Web App permissions)");
+    if (!silent) showToast("Could not pull from Google Sheet (check Web App permissions)");
   }
 }
 
@@ -925,10 +930,11 @@ document.getElementById("save-webhook-btn").addEventListener("click", () => {
   } catch {}
   updateSyncStatusBadge();
   showToast(val ? "Google Sheets Web App URL saved" : "Google Sheets URL cleared");
+  if (val) pullFromSheets({ silent: true });
 });
 
 document.getElementById("sync-now-btn").addEventListener("click", syncPendingToSheets);
-document.getElementById("pull-sheets-btn").addEventListener("click", pullFromSheets);
+document.getElementById("pull-sheets-btn").addEventListener("click", () => pullFromSheets());
 
 document.getElementById("copy-gs-btn").addEventListener("click", async () => {
   try {
@@ -942,3 +948,6 @@ document.getElementById("copy-gs-btn").addEventListener("click", async () => {
 // Initialize
 loadRecordsFromStorage();
 applyPreset("today");
+if (getWebhookUrl()) {
+  pullFromSheets({ silent: true });
+}

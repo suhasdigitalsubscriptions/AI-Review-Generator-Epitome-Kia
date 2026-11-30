@@ -79,12 +79,12 @@
           <label for="filter-outlet">Outlet</label>
           <select id="filter-outlet" class="input-ctrl">
             <option value="all">All 11 Outlets (5 Sales + 6 Service)</option>
-            <optgroup label="Sales Showrooms (5)">
-              <option value="whitefield">Epitome Kia - Whitefield Sales Showroom</option>
-              <option value="yelahanka">Epitome Kia - Yelahanka Sales Showroom</option>
-              <option value="kolar">Epitome Kia - Kolar Sales Showroom</option>
-              <option value="avalahalli">Epitome Kia - Avalahalli Sales Showroom</option>
-              <option value="varthur">Epitome Kia - Varthur Sales Showroom</option>
+            <optgroup label="Showrooms (5)">
+              <option value="whitefield">Epitome Kia - Whitefield Showroom</option>
+              <option value="yelahanka">Epitome Kia - Yelahanka Showroom</option>
+              <option value="kolar">Epitome Kia - Kolar Showroom</option>
+              <option value="avalahalli">Epitome Kia - Avalahalli Showroom</option>
+              <option value="varthur">Epitome Kia - Varthur Showroom</option>
             </optgroup>
             <optgroup label="Service Centres (6)">
               <option value="whitefield-service">Epitome Kia - Whitefield Service Centre</option>
@@ -124,8 +124,8 @@
     <!-- Empty State Banner (shown when 0 records exist) -->
     <section class="panel empty-banner" id="empty-banner" hidden>
       <div class="empty-banner__text">
-        <h2>No review records captured yet</h2>
-        <p>Submit a customer flow on any outlet page, pull rows from your connected Google Sheet, or load sample showroom data to preview all Daily / Weekly / Monthly / Yearly charts and Excel exports.</p>
+        <h2>No review records in this browser yet</h2>
+        <p>Without Google Sheets Sync, Temp Memory only stores reviews generated on <strong>this same device &amp; browser</strong>. Connect Google Sheets above to view reviews submitted from customer phones, or load sample data to preview the charts and Excel exports.</p>
       </div>
       <div class="empty-banner__actions">
         <button type="button" class="btn btn--primary" id="load-demo-btn">Load Sample Data (Demo)</button>
@@ -290,7 +290,7 @@
           <li>Open your Google Sheet → <strong>Extensions → Apps Script</strong>.</li>
           <li>Paste the copied code from <code>google-apps-script.gs</code> and click <strong>Save</strong>.</li>
           <li>Click <strong>Deploy → New deployment → Web app</strong> (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>).</li>
-          <li>Paste the generated <code>/exec</code> URL above and click <strong>Save Webhook URL</strong>.</li>
+          <li>Paste the generated <code>/exec</code> URL above and click <strong>Save Webhook URL</strong> for this browser, and also add it to <code>DEFAULT_GSHEETS_WEBHOOK_URL</code> in <code>app.js</code> &amp; <code>dashboard/dashboard.js</code> before redeploying so customer phones sync automatically.</li>
         </ol>
       </div>
     </div>
