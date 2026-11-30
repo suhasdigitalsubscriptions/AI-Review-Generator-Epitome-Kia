@@ -7,50 +7,50 @@ const BRANCHES = {
   whitefield: {
     id: "whitefield",
     outletKind: "sales",
-    shortName: "Whitefield Sales",
+    shortName: "Whitefield",
     fullName: "Epitome Kia Showroom",
     location: "Hoodi, Whitefield",
-    displayLabel: "Epitome Kia - Whitefield Sales Showroom",
+    displayLabel: "Epitome Kia - Whitefield Showroom",
     folderPath: "whitefield/index.html",
     googleUrl: "https://g.page/r/CbqyLezxFvTnEAE/review"
   },
   yelahanka: {
     id: "yelahanka",
     outletKind: "sales",
-    shortName: "Yelahanka Sales",
+    shortName: "Yelahanka",
     fullName: "Epitome Kia Showroom",
     location: "Yelahanka, Airport Rd",
-    displayLabel: "Epitome Kia - Yelahanka Sales Showroom",
+    displayLabel: "Epitome Kia - Yelahanka Showroom",
     folderPath: "yelahanka/index.html",
     googleUrl: "https://g.page/r/CdwykWTyxFtHEAE/review"
   },
   kolar: {
     id: "kolar",
     outletKind: "sales",
-    shortName: "Kolar Sales",
+    shortName: "Kolar",
     fullName: "Epitome Kia Showroom",
     location: "Kolar, Karnataka",
-    displayLabel: "Epitome Kia - Kolar Sales Showroom",
+    displayLabel: "Epitome Kia - Kolar Showroom",
     folderPath: "kolar/index.html",
     googleUrl: "https://g.page/r/CfKgHsBhUWOkEAE/review"
   },
   avalahalli: {
     id: "avalahalli",
     outletKind: "sales",
-    shortName: "Avalahalli Sales",
+    shortName: "Avalahalli",
     fullName: "Epitome Kia Showroom",
     location: "Avalahalli, Bengaluru",
-    displayLabel: "Epitome Kia - Avalahalli Sales Showroom",
+    displayLabel: "Epitome Kia - Avalahalli Showroom",
     folderPath: "avalahalli/index.html",
     googleUrl: "https://g.page/r/CRHs-ffcipIZEAE/review"
   },
   varthur: {
     id: "varthur",
     outletKind: "sales",
-    shortName: "Varthur Sales",
+    shortName: "Varthur",
     fullName: "Epitome Kia Showroom",
     location: "Varthur, Bengaluru",
-    displayLabel: "Epitome Kia - Varthur Sales Showroom",
+    displayLabel: "Epitome Kia - Varthur Showroom",
     folderPath: "varthur/index.html",
     googleUrl: "https://g.page/r/CcVMIaB4ukHHEAE/review"
   },
@@ -121,6 +121,9 @@ const CONSULTANT_MEMORY_KEY = "epitome_kia_consultant_memory_v1";
 const ANALYTICS_RECORDS_KEY = "epitome_kia_analytics_records_v1";
 const RECENT_REVIEWS_KEY = "epitome_kia_recent_reviews_v1";
 const GSHEETS_WEBHOOK_KEY = "epitome_kia_gsheets_webhook_v1";
+// Paste your deployed Google Apps Script Web App (/exec) URL below and redeploy
+// so all customer mobile scans sync automatically across devices to Google Sheets & Dashboard.
+const DEFAULT_GSHEETS_WEBHOOK_URL = "";
 const REPEAT_MENTION_THRESHOLD = 2;
 const RECENT_REVIEW_LIMIT = 50;
 let volatileConsultantMemory = {};
@@ -163,15 +166,31 @@ function writeAnalyticsRecords(records) {
   }
 }
 
+function getActiveWebhookUrl() {
+  try {
+    const saved = (window.localStorage.getItem(GSHEETS_WEBHOOK_KEY) || "").trim();
+    if (saved) return saved;
+  } catch {
+    // Ignore storage read errors
+  }
+  return DEFAULT_GSHEETS_WEBHOOK_URL.trim();
+}
+
 function pushRecordToGoogleSheet(record) {
   try {
-    const webhookUrl = (window.localStorage.getItem(GSHEETS_WEBHOOK_KEY) || "").trim();
+    const webhookUrl = getActiveWebhookUrl();
     if (!webhookUrl) return false;
+    const payload = JSON.stringify(record);
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      const sent = navigator.sendBeacon(webhookUrl, new Blob([payload], { type: "text/plain" }));
+      if (sent) return true;
+    }
     fetch(webhookUrl, {
       method: "POST",
       mode: "no-cors",
+      keepalive: true,
       headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify(record)
+      body: payload
     }).catch(() => {});
     return true;
   } catch {
@@ -695,9 +714,13 @@ function evaluateRepetition(candidateText, recentList) {
       penalty += 10000;
       return;
     }
-    if (idx < 15 && (feat.opener === prev.opener || feat.closer === prev.closer)) {
+    if (idx < 15 && feat.opener === prev.opener) {
       repeated = true;
-      penalty += 25;
+      penalty += 120;
+    }
+    if (idx < 15 && feat.closer === prev.closer) {
+      repeated = true;
+      penalty += 60;
     }
     const triSim = trigramOverlap(feat.trigrams, prev.trigrams);
     const wordSim = jaccardOverlap(feat.contentWords, prev.contentWords);
@@ -867,7 +890,9 @@ function buildReviewCandidate(attemptSeed) {
       `Came by ${branch.displayLabel} to learn more about the ${carName} trims and pricing.`,
       `Visited the ${branch.displayLabel} to look over the ${shortCar} and left impressed.`,
       `Took a showroom tour for the ${carName} at ${branch.displayLabel} and had a smooth visit.`,
-      `Dropped by ${branch.displayLabel} to see the ${shortCar} in detail and felt well assisted.`
+      `Dropped by ${branch.displayLabel} to see the ${shortCar} in detail and felt well assisted.`,
+      `Stepped into ${branch.displayLabel} to experience the ${carName} firsthand today.`,
+      `Spent an enjoyable visit at ${branch.displayLabel} reviewing the ${carName} inside and out.`
     ],
     ps: [
       `Brought our ${carName} to ${branch.displayLabel} for periodic maintenance and had a smooth experience.`,
@@ -1122,7 +1147,10 @@ function generateReviewDraft() {
 function syncChrome(animateCar = false) {
   const branch = getBranch();
   if (el.desktopOutletBadge) {
-    el.desktopOutletBadge.textContent = state.mode === "hub" ? "11 Outlets QR Hub" : `${branch.shortName}`;
+    el.desktopOutletBadge.textContent =
+      state.mode === "hub"
+        ? "11 Outlets QR Hub"
+        : `${branch.shortName}${branch.outletKind === "sales" ? " Showroom" : ""}`;
   }
 
   if (state.mode === "hub" || state.step === 1) {
@@ -1191,7 +1219,7 @@ function renderOutletHub() {
     <div class="step-view">
       <p class="showroom-eyebrow">Epitome Kia · QR Entry Pages</p>
       <h1 class="page-title page-title--xl">Select an Outlet Page</h1>
-      <p class="page-subtitle">Each Sales Showroom &amp; Service Centre has its own dedicated <code>index.html</code> page ready for outlet-specific Google Review QR codes.</p>
+      <p class="page-subtitle">Each Showroom &amp; Service Centre has its own dedicated <code>index.html</code> page ready for outlet-specific Google Review QR codes.</p>
 
       <a href="dashboard/" class="btn btn--primary" style="margin-bottom: 14px;">
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -1200,7 +1228,7 @@ function renderOutletHub() {
         <span>Open Analytics Dashboard</span>
       </a>
 
-      <p class="hub-section-title">Sales Showrooms (5)</p>
+      <p class="hub-section-title">Showrooms (5)</p>
       <div class="hub-grid">
         ${salesBranches.map(renderCard).join("")}
       </div>
